@@ -1,8 +1,4 @@
 
-
-
-
-
 import javax.swing.*;
 import java.awt.*;
 
@@ -16,18 +12,27 @@ public class PlayTetris extends JFrame {
         // getContentPane().setLayout(new FlowLayout());
         // add(new TetrisComponent(10,20));
 
-        // ========== DECORATOR START ==========
-
         getContentPane().setLayout(new BorderLayout());
 
-        // Store the game so we can change its theme
-        TetrisComponent game = new TetrisComponent(10, 20);
         // ========== FACADE START ==========
 
-// Create the Facade to manage game operations
-TetrisGameFacade gameFacade = new TetrisGameFacade(game);
+        // ========== 29 NOV FIX START ==========
 
-// ========== FACADE END ==========
+        // OLD VERSION
+        // TetrisComponent game = new TetrisComponent(10, 20);
+        // TetrisGameFacade gameFacade = new TetrisGameFacade(game);
+
+        // CORRECTED VERSION
+        // Create only the Facade, not the subsystem
+        TetrisGameFacade gameFacade =
+                new TetrisGameFacade(10, 20);
+
+        // ========== 29 NOV FIX END ==========
+
+        // ========== FACADE END ==========
+
+
+        // ========== DECORATOR START ==========
 
         // Theme selection panel
         JPanel themePanel =
@@ -58,43 +63,70 @@ TetrisGameFacade gameFacade = new TetrisGameFacade(game);
                 blockDraw = new NeonThemeDecorator(blockDraw);
             }
 
-            // Update the game appearance
-            game.setBlockDraw(blockDraw);
-            game.requestFocusInWindow();
+            // ========== 29 NOV FIX START ==========
+
+            // OLD VERSION
+            // game.setBlockDraw(blockDraw);
+            // game.requestFocusInWindow();
+
+            // CORRECTED VERSION
+            // Update the game appearance through the Facade
+            gameFacade.setBlockDraw(blockDraw);
+            gameFacade.requestGameFocus();
+
+            // ========== 29 NOV FIX END ==========
         });
 
         themePanel.add(themeSelector);
 
         add(themePanel, BorderLayout.NORTH);
-        add(game, BorderLayout.CENTER);
 
         // ========== DECORATOR END ==========
+
+
         // ========== FACADE START ==========
 
-// Panel for game control buttons
-JPanel controlPanel = new JPanel(
-        new FlowLayout(FlowLayout.CENTER));
+        // ========== 29 NOV FIX START ==========
 
-// Create the buttons
-JButton pauseButton = new JButton("Pause");
-JButton resumeButton = new JButton("Resume");
-JButton restartButton = new JButton("Restart");
+        // OLD VERSION
+        // add(game, BorderLayout.CENTER);
 
-// Add buttons to the panel
-controlPanel.add(pauseButton);
-controlPanel.add(resumeButton);
-controlPanel.add(restartButton);
-// Connect buttons to the Facade Pattern
-pauseButton.addActionListener(event -> gameFacade.pauseGame());
+        // CORRECTED VERSION
+        // Add the game through the Facade
+        gameFacade.attachGame(getContentPane());
 
-resumeButton.addActionListener(event -> gameFacade.resumeGame());
+        // ========== 29 NOV FIX END ==========
 
-restartButton.addActionListener(event -> gameFacade.restartGame());
 
-// Place the buttons below the game
-add(controlPanel, BorderLayout.SOUTH);
+        // Panel for game control buttons
+        JPanel controlPanel = new JPanel(
+                new FlowLayout(FlowLayout.CENTER));
 
-// ========== FACADE END ==========
+        // Create the buttons
+        JButton pauseButton = new JButton("Pause");
+        JButton resumeButton = new JButton("Resume");
+        JButton restartButton = new JButton("Restart");
+
+        // Add buttons to the panel
+        controlPanel.add(pauseButton);
+        controlPanel.add(resumeButton);
+        controlPanel.add(restartButton);
+
+        // Connect buttons to the Facade Pattern
+        pauseButton.addActionListener(
+                event -> gameFacade.pauseGame());
+
+        resumeButton.addActionListener(
+                event -> gameFacade.resumeGame());
+
+        restartButton.addActionListener(
+                event -> gameFacade.restartGame());
+
+        // Place the buttons below the game
+        add(controlPanel, BorderLayout.SOUTH);
+
+        // ========== FACADE END ==========
+
 
         // Original window setup
         pack();
@@ -104,11 +136,19 @@ add(controlPanel, BorderLayout.SOUTH);
         setLocationRelativeTo(null);
         setVisible(true);
 
-        // ========== DECORATOR START ==========
-        // Return keyboard focus to the game when it opens
+
+        // ========== 29 NOV FIX START ==========
+
+        // OLD VERSION
+        // SwingUtilities.invokeLater(
+        //     () -> game.requestFocusInWindow());
+
+        // CORRECTED VERSION
+        // Return keyboard focus through the Facade
         SwingUtilities.invokeLater(
-            () -> game.requestFocusInWindow());
-        // ========== DECORATOR END ==========
+            () -> gameFacade.requestGameFocus());
+
+        // ========== 29 NOV FIX END ==========
     }
 
     public static void main(String[] args) {
