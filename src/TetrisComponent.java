@@ -3,10 +3,6 @@ import java.awt.*;
 import javax.swing.*;
 import java.awt.event.*;
 
-// OLD VERSION
-// public class TetrisComponent extends JComponent
-//         implements KeyListener, Runnable
-
 // REFACTORED VERSION
 public class TetrisComponent extends JComponent
         implements KeyListener {
@@ -19,23 +15,59 @@ public class TetrisComponent extends JComponent
 
     private final TetrisGrid grid;
 
+
+ // ========== COMMAND PATTERN IMPLEMENTATION START ==========
+
+    // Invoker
+    private final CommandInvoker invoker;
+
+    // Command references using the common interface GameCommand
+    private final GameCommand moveLeftCommand;
+    private final GameCommand moveRightCommand;
+    private final GameCommand moveDownCommand;
+    private final GameCommand turnLeftCommand;
+    private final GameCommand turnRightCommand;
+
+ // ========== COMMAND PATTERN END ==========
+
+
     // REFACTORED VERSION - Swing Timer
     private final Timer gameTimer;
 
     private int dropDelay = 25;
     private int delay = 0;
     private int delayDelay = 0;
-// ========== FACADE START ==========
 
-// Tracks whether the game is paused
-private boolean paused = false;
 
-// ========== FACADE END ==========
+    // ========== FACADE START ==========
+
+    // Tracks whether the game is paused
+    private boolean paused = false;
+
+    // ========== FACADE END ==========
+
+
     public TetrisComponent(int width, int height) {
 
         super();
 
         grid = new TetrisGrid(width, height);
+
+
+     // ========== COMMAND PATTERN IMPLEMENTATION START ==========
+
+        // Client creates the invoker
+        invoker = new CommandInvoker();
+
+        // Client creates concrete commands and assigns the receiver
+        moveLeftCommand = new MoveLeftCommand(grid);
+        moveRightCommand = new MoveRightCommand(grid);
+        moveDownCommand = new MoveDownCommand(grid);
+        turnLeftCommand = new TurnLeftCommand(grid);
+        turnRightCommand = new TurnRightCommand(grid);
+
+     // ========== COMMAND PATTERN END ==========
+
 
         setPreferredSize(new Dimension(
             grid.getGraphicsWidth(),
@@ -44,11 +76,6 @@ private boolean paused = false;
         addKeyListener(this);
         setFocusable(true);
 
-        // OLD VERSION - Thread
-        // Thread run = new Thread(this);
-        // run.start();
-
-        // REFACTORED VERSION - Swing Timer
         // Create the first block immediately
         grid.update();
 
@@ -59,6 +86,7 @@ private boolean paused = false;
 
         gameTimer.start();
     }
+
 
     // ========== DECORATOR START ==========
 
@@ -71,81 +99,56 @@ private boolean paused = false;
 
     // ========== DECORATOR END ==========
 
-// ========== FACADE START ==========
 
-// Pause the game
-public void pauseGame() {
+    // ========== FACADE START ==========
 
-    if (!paused) {
+    // Pause the game
+    public void pauseGame() {
+
+        if (!paused) {
+            gameTimer.stop();
+            paused = true;
+        }
+    }
+
+    // Resume the paused game
+    public void resumeGame() {
+
+        if (paused) {
+            gameTimer.start();
+            paused = false;
+        }
+
+        requestFocusInWindow();
+    }
+
+    // Restart the game
+    public void restartGame() {
+
+        // Stop the current game
         gameTimer.stop();
-        paused = true;
-    }
-}
-// Resume the paused game
-public void resumeGame() {
 
-    if (paused) {
-        gameTimer.start();
+        // Reset the falling speed
+        dropDelay = 25;
+        delay = 0;
+        delayDelay = 0;
+
+        // Reset the board and score
+        grid.resetGame();
+
+        // Create the first block
+        grid.update();
+
+        // Start the new game
         paused = false;
+        gameTimer.start();
+
+        repaint();
+        requestFocusInWindow();
     }
 
-    requestFocusInWindow();
-}
-// Restart the game
-public void restartGame() {
+    // ========== FACADE END ==========
 
-    // Stop the current game
-    gameTimer.stop();
-
-    // Reset the falling speed
-    dropDelay = 25;
-    delay = 0;
-    delayDelay = 0;
-
-    // Reset the board and score
-    grid.resetGame();
-
-    // Create the first block
-    grid.update();
-
-    // Start the new game
-    paused = false;
-    gameTimer.start();
-
-    repaint();
-    requestFocusInWindow();
-}
-
-// ========== FACADE END ==========
-    // OLD VERSION - run() using Thread
-    /*
-    public void run() {
-
-        while (true) {
-
-            try {
-                Thread.sleep(20);
-            }
-            catch (Exception ex) {
-            }
-
-            requestFocus();
-            update();
-            repaint();
-        }
-    }
-    */
-
-
-    // OLD VERSION - paint()
-    /*
-    public void paint(Graphics g) {
-
-        synchronized (g) {
-            grid.draw(g);
-        }
-    }
-    */
 
     // REFACTORED VERSION - paintComponent()
     @Override
@@ -155,29 +158,6 @@ public void restartGame() {
         grid.draw(g);
     }
 
-
-    // OLD VERSION - update()
-    /*
-    public void update() {
-
-        delayDelay = (delayDelay+1)%DROP_DELAY_DECRESE_SPEED;
-
-        if (delayDelay == 0) {
-
-            dropDelay--;
-
-            if (dropDelay < MIN_DROP_DELAY)
-                dropDelay = MIN_DROP_DELAY;
-        }
-
-        delay = (delay+1)%dropDelay;
-
-        if (delay == 0)
-            grid.moveDown();
-
-        grid.update();
-    }
-    */
 
     // REFACTORED VERSION - updateGame()
     // Same game logic, renamed for clarity
@@ -205,30 +185,51 @@ public void restartGame() {
 
     @Override
     public void keyPressed(KeyEvent ke) {
-        
-// ========== FACADE START ==========
-// Prevent block movement while paused
-if (paused) {
-    return;
-}
-// ========== FACADE END ==========
+
+
+        // ========== FACADE START ==========
+
+        // Prevent block movement while paused
+        if (paused) {
+            return;
+        }
+
+        // ========== FACADE END ==========
+
+
+        // ========== COMMAND PATTERN IMPLEMENTATION START ==========
+
+        // OLD VERSION - direct calls to the receiver
+
+        /*
         if (ke.getKeyCode() == KeyEvent.VK_LEFT)
             grid.moveLeft();
 
+        */
+
+        // NEW VERSION - requests are executed through the invoker
+        // Client selects the command based on keyboard input
+
+        if (ke.getKeyCode() == KeyEvent.VK_LEFT)
+            invoker.executeCommand(moveLeftCommand);
+
         else if (ke.getKeyCode() == KeyEvent.VK_RIGHT)
-            grid.moveRight();
+            invoker.executeCommand(moveRightCommand);
 
         else if (ke.getKeyCode() == KeyEvent.VK_DOWN)
-            grid.moveDown();
+            invoker.executeCommand(moveDownCommand);
 
         else if (ke.getKeyCode() == KeyEvent.VK_UP)
-            grid.turnRight();
+            invoker.executeCommand(turnRightCommand);
 
         else if (ke.getKeyCode() == KeyEvent.VK_COMMA)
-            grid.turnLeft();
+            invoker.executeCommand(turnLeftCommand);
 
         else if (ke.getKeyCode() == KeyEvent.VK_PERIOD)
-            grid.turnRight();
+            invoker.executeCommand(turnRightCommand);
+
+        // ========== COMMAND PATTERN END ==========
+
 
         // REFACTORED VERSION
         // Refresh immediately after keyboard movement
