@@ -4,6 +4,13 @@ import java.awt.*;
 
 public class PlayTetris extends JFrame {
 
+    // ========== UI IMPROVEMENT START ==========
+
+    // Prevent the Game Over popup from appearing repeatedly
+    private boolean gameOverShown = false;
+
+    // ========== UI IMPROVEMENT END ==========
+
     public PlayTetris() {
 
         super("Tetris - Design Patterns");
@@ -24,34 +31,45 @@ public class PlayTetris extends JFrame {
 
         // CORRECTED VERSION
         // Create only the Facade, not the subsystem
-        TetrisGameFacade gameFacade =
-                new TetrisGameFacade(10, 20);
+        TetrisGameFacade gameFacade = new TetrisGameFacade(10, 20);
 
         // ========== 29 NOV FIX END ==========
 
         // ========== FACADE END ==========
 
 
+        // ========== UI IMPROVEMENT START ==========
+
+        // Display points outside the game board
+        JLabel scoreLabel = new JLabel("Points: 0");
+
+        scoreLabel.setFont(new Font("Arial", Font.BOLD, 16));
+
+        JPanel infoPanel =
+                new JPanel(new FlowLayout(FlowLayout.CENTER));
+
+        infoPanel.add(scoreLabel);
+
+        // ========== UI IMPROVEMENT END ==========
+
+
         // ========== DECORATOR START ==========
 
         // Theme selection panel
-        JPanel themePanel =
-                new JPanel(new FlowLayout(FlowLayout.CENTER));
+        JPanel themePanel = new JPanel(new FlowLayout(FlowLayout.CENTER));
 
         themePanel.add(new JLabel("Block Theme:"));
 
-        JComboBox<String> themeSelector =
-                new JComboBox<>(new String[]{
-                    "Original", "Pastel", "Neon"
-                });
+        JComboBox<String> themeSelector = new JComboBox<>(new String[] {
+                "Original", "Pastel", "Neon"
+        });
 
         themeSelector.addActionListener(event -> {
 
             // Start with the original block appearance
             BlockDraw blockDraw = new BasicBlockDraw();
 
-            String selected =
-                (String) themeSelector.getSelectedItem();
+            String selected = (String) themeSelector.getSelectedItem();
 
             // Apply the selected decorator
             if ("Pastel".equals(selected)) {
@@ -88,26 +106,23 @@ public class PlayTetris extends JFrame {
         // ========== STRATEGY PATTERN IMPLEMENTATION START ==========
 
         // Difficulty selection panel
-        JPanel difficultyPanel =
-                new JPanel(new FlowLayout(FlowLayout.CENTER));
+        JPanel difficultyPanel = new JPanel(new FlowLayout(FlowLayout.CENTER));
 
         difficultyPanel.add(new JLabel("Difficulty:"));
 
-        JComboBox<String> difficultySelector =
-                new JComboBox<>(new String[]{
-                    "Easy", "Normal", "Hard"
-                });
+        JComboBox<String> difficultySelector = new JComboBox<>(new String[] {
+                "Easy", "Normal", "Hard"
+        });
 
         // Normal difficulty is selected by default
         difficultySelector.setSelectedItem("Normal");
 
         difficultySelector.addActionListener(event -> {
 
-            String selected =
-                (String) difficultySelector.getSelectedItem();
+            String selected = (String) difficultySelector.getSelectedItem();
 
             // Client selects the concrete strategy
-            // declare a reference to the strategy interface
+            // Declare a reference to the strategy interface
             DifficultyStrategy strategy;
 
             if ("Easy".equals(selected)) {
@@ -132,16 +147,21 @@ public class PlayTetris extends JFrame {
 
         difficultyPanel.add(difficultySelector);
 
-        // Combine the theme and difficulty panels
-        JPanel settingsPanel =
-                new JPanel(new GridLayout(2, 1));
+        // ========== STRATEGY PATTERN IMPLEMENTATION END ==========
+
+
+        // ========== UI IMPROVEMENT START ==========
+
+        // Combine theme, difficulty and score panels
+        JPanel settingsPanel = new JPanel(new GridLayout(3, 1));
 
         settingsPanel.add(themePanel);
         settingsPanel.add(difficultyPanel);
+        settingsPanel.add(infoPanel);
 
         add(settingsPanel, BorderLayout.NORTH);
 
-        // ========== STRATEGY PATTERN IMPLEMENTATION END ==========
+        // ========== UI IMPROVEMENT END ==========
 
 
         // ========== FACADE START ==========
@@ -156,7 +176,6 @@ public class PlayTetris extends JFrame {
         gameFacade.attachGame(getContentPane());
 
         // ========== 29 NOV FIX END ==========
-
 
         // Panel for game control buttons
         JPanel controlPanel = new JPanel(
@@ -176,11 +195,32 @@ public class PlayTetris extends JFrame {
         pauseButton.addActionListener(
                 event -> gameFacade.pauseGame());
 
-        resumeButton.addActionListener(
-                event -> gameFacade.resumeGame());
 
-        restartButton.addActionListener(
-                event -> gameFacade.restartGame());
+        // ========== UI IMPROVEMENT START ==========
+
+        // Prevent resuming after losing
+        resumeButton.addActionListener(event -> {
+
+            if (!gameFacade.isGameOver()) {
+                gameFacade.resumeGame();
+            }
+        });
+
+        // Restart the game and reset the popup state
+        restartButton.addActionListener(event -> {
+
+            gameOverShown = false;
+
+            gameFacade.restartGame();
+
+            scoreLabel.setText("Points: " + gameFacade.getPoints());
+
+            resumeButton.setEnabled(true);
+            pauseButton.setEnabled(true);
+        });
+
+        // ========== UI IMPROVEMENT END ==========
+
 
         // Place the buttons below the game
         add(controlPanel, BorderLayout.SOUTH);
@@ -197,23 +237,57 @@ public class PlayTetris extends JFrame {
         setVisible(true);
 
 
+        // ========== UI IMPROVEMENT START ==========
+
+        // Update the score and check for Game Over
+        Timer uiTimer = new Timer(100, event -> {
+
+            scoreLabel.setText("Points: " + gameFacade.getPoints());
+
+            if (gameFacade.isGameOver() && !gameOverShown) {
+
+                // Prevent repeated popups
+                gameOverShown = true;
+
+                // Stop the game through the Facade
+                gameFacade.pauseGame();
+
+                // Disable controls until the player restarts
+                pauseButton.setEnabled(false);
+                resumeButton.setEnabled(false);
+
+                // Display the final score
+                JOptionPane.showMessageDialog(
+                        this,
+                        "You Lose!\nFinal Score: " + gameFacade.getPoints(),
+                        "Game Over",
+                        JOptionPane.INFORMATION_MESSAGE
+                );
+            }
+        });
+
+        uiTimer.start();
+
+        // ========== UI IMPROVEMENT END ==========
+
+
         // ========== 29 NOV FIX START ==========
 
         // OLD VERSION
         // SwingUtilities.invokeLater(
-        //     () -> game.requestFocusInWindow());
+        // () -> game.requestFocusInWindow());
 
         // CORRECTED VERSION
         // Return keyboard focus through the Facade
         SwingUtilities.invokeLater(
-            () -> gameFacade.requestGameFocus());
+                () -> gameFacade.requestGameFocus());
 
         // ========== 29 NOV FIX END ==========
     }
 
     public static void main(String[] args) {
 
-        // Original main method - unchanged
-        new PlayTetris();
+        // Launch the Swing interface on the event dispatch thread
+        SwingUtilities.invokeLater(() -> new PlayTetris());
     }
 }

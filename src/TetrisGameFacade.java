@@ -14,7 +14,7 @@ public class TetrisGameFacade {
 
     // OLD VERSION
     // public TetrisGameFacade(TetrisComponent game) {
-    //     this.game = game;
+    // this.game = game;
     // }
 
     // CORRECTED VERSION
@@ -24,7 +24,6 @@ public class TetrisGameFacade {
     }
 
     // ========== 29 NOV FIX END ==========
-
 
     // Pause the game
     public void pauseGame() {
@@ -40,7 +39,6 @@ public class TetrisGameFacade {
     public void restartGame() {
         game.restartGame();
     }
-
 
     // ========== 29 NOV FIX START ==========
 
@@ -61,16 +59,23 @@ public class TetrisGameFacade {
     }
 
     // ========== 29 NOV FIX END ==========
-    
+    // ========== FACADE PATTERN END ==========
+
     // ========== STRATEGY PATTERN IMPLEMENTATION START ==========
 
-// Change the game's difficulty strategy through the Facade
-public void setDifficultyStrategy(DifficultyStrategy strategy) {
+    // Change the game's difficulty strategy through the Facade
+    public void setDifficultyStrategy(DifficultyStrategy strategy) {
 
-    game.setDifficultyStrategy(strategy);
+        game.setDifficultyStrategy(strategy);
+    }
+    // ========== STRATEGY PATTERN IMPLEMENTATION END ==========
+
+    public int getPoints() {
+        return game.getPoints();
+    }
+
+    public boolean isGameOver() {
+        return game.isGameOver();
+    }
+
 }
-
-// ========== STRATEGY PATTERN IMPLEMENTATION END ==========
-}
-
-// ========== FACADE PATTERN END ==========

@@ -281,4 +281,12 @@ public class TetrisComponent extends JComponent
     @Override
     public void keyTyped(KeyEvent ke) {
     }
+
+    public int getPoints() {
+    return grid.getPoints();
+}
+
+public boolean isGameOver() {
+    return grid.isGameOver();
+}
 }
