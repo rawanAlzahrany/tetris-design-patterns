@@ -61,6 +61,16 @@ public class TetrisGameFacade {
     }
 
     // ========== 29 NOV FIX END ==========
+    
+    // ========== STRATEGY PATTERN IMPLEMENTATION START ==========
+
+// Change the game's difficulty strategy through the Facade
+public void setDifficultyStrategy(DifficultyStrategy strategy) {
+
+    game.setDifficultyStrategy(strategy);
+}
+
+// ========== STRATEGY PATTERN IMPLEMENTATION END ==========
 }
 
 // ========== FACADE PATTERN END ==========

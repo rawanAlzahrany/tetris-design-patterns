@@ -7,16 +7,14 @@ import java.awt.event.*;
 public class TetrisComponent extends JComponent
         implements KeyListener {
 
-    public static final int DROP_DELAY_DECRESE_SPEED = 500;
-    public static final int MIN_DROP_DELAY = 3;
-
-    // OLD VERSION
-    // private TetrisGrid grid;
+    // OLD VERSION - Hardcoded difficulty
+    // public static final int DROP_DELAY_DECRESE_SPEED = 500;
+    // public static final int MIN_DROP_DELAY = 3;
 
     private final TetrisGrid grid;
 
 
- // ========== COMMAND PATTERN IMPLEMENTATION START ==========
+    // ========== COMMAND PATTERN IMPLEMENTATION START ==========
 
     // Invoker
     private final CommandInvoker invoker;
@@ -28,15 +26,29 @@ public class TetrisComponent extends JComponent
     private final GameCommand turnLeftCommand;
     private final GameCommand turnRightCommand;
 
- // ========== COMMAND PATTERN END ==========
+    // ========== COMMAND PATTERN END ==========
 
 
     // REFACTORED VERSION - Swing Timer
     private final Timer gameTimer;
 
-    private int dropDelay = 25;
+
+    // ========== STRATEGY PATTERN IMPLEMENTATION START ==========
+
+    // Context maintains a reference to the Strategy interface
+    // Normal difficulty is selected by default
+    private DifficultyStrategy difficultyStrategy =
+            new NormalDifficulty();
+
+    private int dropDelay =
+            difficultyStrategy.getInitialDropDelay();
+
     private int delay = 0;
-    private int delayDelay = 0;
+
+    // Counts the elapsed game timer ticks
+    private int elapsedTicks = 0;
+
+    // ========== STRATEGY PATTERN IMPLEMENTATION END ==========
 
 
     // ========== FACADE START ==========
@@ -54,7 +66,7 @@ public class TetrisComponent extends JComponent
         grid = new TetrisGrid(width, height);
 
 
-     // ========== COMMAND PATTERN IMPLEMENTATION START ==========
+        // ========== COMMAND PATTERN IMPLEMENTATION START ==========
 
         // Client creates the invoker
         invoker = new CommandInvoker();
@@ -66,7 +78,7 @@ public class TetrisComponent extends JComponent
         turnLeftCommand = new TurnLeftCommand(grid);
         turnRightCommand = new TurnRightCommand(grid);
 
-     // ========== COMMAND PATTERN END ==========
+        // ========== COMMAND PATTERN END ==========
 
 
         setPreferredSize(new Dimension(
@@ -86,6 +98,27 @@ public class TetrisComponent extends JComponent
 
         gameTimer.start();
     }
+
+
+    // ========== STRATEGY PATTERN IMPLEMENTATION START ==========
+
+    // Allows the difficulty strategy to change at runtime
+    public void setDifficultyStrategy(DifficultyStrategy strategy) {
+
+        this.difficultyStrategy = strategy;
+
+        resetDropTiming();
+    }
+
+    // Reset falling speed according to the selected strategy
+    private void resetDropTiming() {
+
+        dropDelay = difficultyStrategy.getInitialDropDelay();
+        delay = 0;
+        elapsedTicks = 0;
+    }
+
+    // ========== STRATEGY PATTERN IMPLEMENTATION END ==========
 
 
     // ========== DECORATOR START ==========
@@ -128,10 +161,14 @@ public class TetrisComponent extends JComponent
         // Stop the current game
         gameTimer.stop();
 
-        // Reset the falling speed
-        dropDelay = 25;
-        delay = 0;
-        delayDelay = 0;
+
+        // ========== STRATEGY PATTERN IMPLEMENTATION START ==========
+
+        // Reset speed using the currently selected strategy
+        resetDropTiming();
+
+        // ========== STRATEGY PATTERN IMPLEMENTATION END ==========
+
 
         // Reset the board and score
         grid.resetGame();
@@ -160,20 +197,22 @@ public class TetrisComponent extends JComponent
 
 
     // REFACTORED VERSION - updateGame()
-    // Same game logic, renamed for clarity
     private void updateGame() {
 
-        delayDelay = (delayDelay + 1)
-                     % DROP_DELAY_DECRESE_SPEED;
+        // ========== STRATEGY PATTERN IMPLEMENTATION START ==========
 
-        if (delayDelay == 0) {
+        // Count the elapsed game ticks
+        elapsedTicks++;
 
-            dropDelay--;
+        // Context delegates the falling-speed algorithm
+        // to the currently selected strategy
+        dropDelay =
+                difficultyStrategy.calculateDropDelay(elapsedTicks);
 
-            if (dropDelay < MIN_DROP_DELAY)
-                dropDelay = MIN_DROP_DELAY;
-        }
+        // ========== STRATEGY PATTERN IMPLEMENTATION END ==========
 
+
+        // Existing game movement logic
         delay = (delay + 1) % dropDelay;
 
         if (delay == 0)
@@ -204,7 +243,6 @@ public class TetrisComponent extends JComponent
         /*
         if (ke.getKeyCode() == KeyEvent.VK_LEFT)
             grid.moveLeft();
-
         */
 
         // NEW VERSION - requests are executed through the invoker

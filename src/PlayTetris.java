@@ -79,9 +79,69 @@ public class PlayTetris extends JFrame {
 
         themePanel.add(themeSelector);
 
-        add(themePanel, BorderLayout.NORTH);
+        // OLD VERSION
+        // add(themePanel, BorderLayout.NORTH);
 
         // ========== DECORATOR END ==========
+
+
+        // ========== STRATEGY PATTERN IMPLEMENTATION START ==========
+
+        // Difficulty selection panel
+        JPanel difficultyPanel =
+                new JPanel(new FlowLayout(FlowLayout.CENTER));
+
+        difficultyPanel.add(new JLabel("Difficulty:"));
+
+        JComboBox<String> difficultySelector =
+                new JComboBox<>(new String[]{
+                    "Easy", "Normal", "Hard"
+                });
+
+        // Normal difficulty is selected by default
+        difficultySelector.setSelectedItem("Normal");
+
+        difficultySelector.addActionListener(event -> {
+
+            String selected =
+                (String) difficultySelector.getSelectedItem();
+
+            // Client selects the concrete strategy
+            // declare a reference to the strategy interface
+            DifficultyStrategy strategy;
+
+            if ("Easy".equals(selected)) {
+
+                strategy = new EasyDifficulty();
+
+            } else if ("Hard".equals(selected)) {
+
+                strategy = new HardDifficulty();
+
+            } else {
+
+                strategy = new NormalDifficulty();
+            }
+
+            // Change the active strategy through the Facade
+            gameFacade.setDifficultyStrategy(strategy);
+
+            // Return keyboard focus to the game
+            gameFacade.requestGameFocus();
+        });
+
+        difficultyPanel.add(difficultySelector);
+
+        // Combine the theme and difficulty panels
+        JPanel settingsPanel =
+                new JPanel(new GridLayout(2, 1));
+
+        settingsPanel.add(themePanel);
+        settingsPanel.add(difficultyPanel);
+
+        add(settingsPanel, BorderLayout.NORTH);
+
+        // ========== STRATEGY PATTERN IMPLEMENTATION END ==========
 
 
         // ========== FACADE START ==========
